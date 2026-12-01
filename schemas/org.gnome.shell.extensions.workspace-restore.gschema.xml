@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="workspace-restore">
+  <schema id="org.gnome.shell.extensions.workspace-restore" path="/org/gnome/shell/extensions/workspace-restore/">
+    <key name="workspace-mappings" type="as">
+      <default>[]</default>
+      <summary>Per-app workspace assignments</summary>
+      <description>List of "app-id:workspace-index" strings</description>
+    </key>
+  </schema>
+</schemalist>

@@ -1,0 +1,8 @@
+{
+    "name": "Workspace Restore on Monitor Change",
+    "description": "Re-applies workspace assignments when monitors are connected or disconnected",
+    "uuid": "workspace-restore@gnome-ext",
+    "shell-version": ["50"],
+    "settings-schema": "org.gnome.shell.extensions.workspace-restore",
+    "version": 2
+}
