@@ -47,7 +47,7 @@ From there you can add per-app workspace rules (e.g. "Firefox always on workspac
 
 ## How it works
 
-1. Every 30 seconds, the extension snapshots all normal windows — recording each window's app ID, workspace index, and monitor index — and saves this to `state.json`, keyed by a string identifying the current monitor configuration (e.g. `DP-1+eDP-1`).
+1. Whenever a window moves to a different workspace or monitor, the extension snapshots all normal windows — recording each window's app ID, workspace index, and monitor index — and saves this to `state.json`, keyed by a string identifying the current monitor configuration (e.g. `DP-1+eDP-1`). Saves are debounced so rapid moves only trigger a single disk write.
 2. When GNOME fires a `monitors-changed` signal, the extension waits 2 seconds for the display to settle, then restores windows from the saved state matching the new monitor configuration.
 3. If manual workspace mappings are configured in preferences, those are applied instead of the snapshot.
 
