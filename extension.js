@@ -239,15 +239,45 @@ export default class WorkspaceRestoreExtension extends Extension {
         const raw = this._settings.get_strv('workspace-mappings');
         const mappings = new Map();
         for (const entry of raw) {
-            const sep = entry.lastIndexOf(':');
-            if (sep === -1)
+            const lastColon = entry.lastIndexOf(':');
+            if (lastColon === -1)
                 continue;
-            const appId = entry.substring(0, sep);
-            const workspace = parseInt(entry.substring(sep + 1));
-            if (!isNaN(workspace))
-                mappings.set(appId, workspace);
+
+            const tail = entry.substring(lastColon + 1);
+            const tailNum = parseInt(tail);
+            let appId, workspace, connector;
+
+            if (!isNaN(tailNum) && String(tailNum) === tail) {
+                appId = entry.substring(0, lastColon);
+                workspace = tailNum;
+                connector = null;
+            } else {
+                const prevColon = entry.lastIndexOf(':', lastColon - 1);
+                if (prevColon === -1)
+                    continue;
+                appId = entry.substring(0, prevColon);
+                workspace = parseInt(entry.substring(prevColon + 1, lastColon));
+                if (isNaN(workspace))
+                    continue;
+                connector = tail;
+            }
+
+            if (!mappings.has(appId))
+                mappings.set(appId, []);
+            mappings.get(appId).push({workspace, connector});
         }
         return mappings;
+    }
+
+    _findMonitorByConnector(connector) {
+        const n = global.display.get_n_monitors();
+        for (let i = 0; i < n; i++) {
+            try {
+                if (global.display.get_monitor_connector(i) === connector)
+                    return i;
+            } catch {}
+        }
+        return -1;
     }
 
     _restoreState() {
@@ -265,9 +295,17 @@ export default class WorkspaceRestoreExtension extends Extension {
         const appSystem = Shell.AppSystem.get_default();
         let moved = 0;
 
-        for (const [appId, targetWsIndex] of this._workspaceMappings) {
+        for (const [appId, rules] of this._workspaceMappings) {
             const app = appSystem.lookup_app(appId);
             if (!app)
+                continue;
+
+            // Prefer a rule whose connector is currently connected; fall back to "Any"
+            let rule = rules.find(r =>
+                r.connector && this._findMonitorByConnector(r.connector) >= 0);
+            if (!rule)
+                rule = rules.find(r => !r.connector);
+            if (!rule)
                 continue;
 
             const windows = app.get_windows().filter(
@@ -275,10 +313,18 @@ export default class WorkspaceRestoreExtension extends Extension {
             );
 
             for (const w of windows) {
-                while (workspaceManager.get_n_workspaces() <= targetWsIndex)
+                if (rule.connector) {
+                    const monitorIdx = this._findMonitorByConnector(rule.connector);
+                    if (monitorIdx >= 0 && w.get_monitor() !== monitorIdx) {
+                        w.move_to_monitor(monitorIdx);
+                        moved++;
+                    }
+                }
+
+                while (workspaceManager.get_n_workspaces() <= rule.workspace)
                     workspaceManager.append_new_workspace(false, global.get_current_time());
 
-                const targetWs = workspaceManager.get_workspace_by_index(targetWsIndex);
+                const targetWs = workspaceManager.get_workspace_by_index(rule.workspace);
                 if (targetWs && w.get_workspace() !== targetWs) {
                     w.change_workspace(targetWs);
                     moved++;
