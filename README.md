@@ -18,7 +18,7 @@ A GNOME Shell extension that automatically restores window workspace and monitor
 ## Installation
 
 ```sh
-git clone https://github.com/alten/workspace-restore.git
+git clone https://github.com/atenghamn/workplace-restore-gnome-extension.git
 cd workspace-restore
 chmod +x install.sh
 ./install.sh
